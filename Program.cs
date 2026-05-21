@@ -8,7 +8,7 @@ var app = new CommandApp();
 app.Configure(config =>
 {
     config.SetApplicationName("img2tiff");
-    config.AddCommand<ConvertCommand>("convert");
+    config.SetDefaultCommand<ConvertCommand>();
 });
 
 await app.RunAsync(args);
