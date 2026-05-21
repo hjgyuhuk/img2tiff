@@ -16,10 +16,11 @@
 - Set up command line interface with arguments for files, output path, method selection, and threshold.
 - Implemented image loading, grayscale conversion, and pixel-level binarization logic.
 - Implemented efficient integral image data structures (`IntegralImage`) for computing local sum and sum of squares in $O(1)$ time complexity.
-- Implemented three binarization methods:
+- Implemented four binarization methods:
   - **Global Threshold**: Basic quick thresholding.
   - **Niblack**: Local adaptive thresholding based on mean and standard deviation.
   - **Sauvola**: Advanced local adaptive thresholding particularly suited for stained or unevenly illuminated text documents.
+  - **Hybrid**: Default method. Uses Sauvola as the full-page baseline and applies Niblack only within a small pixel-level refinement mask around Sauvola foreground components.
 - Implemented high-performance CCITT FAX4 (G4) compressed TIFF encoding:
   - Single-page TIFF export (default).
   - Multi-page TIFF export (via `--output` option).
@@ -32,6 +33,7 @@
 
 # Key Decisions
 - **O(1) Local Adaptive Binarization**: Using an `IntegralImage` to perform local statistics calculations in $O(1)$ time per pixel. This ensures that Sauvola and Niblack with a typical 25x25 window run extremely fast regardless of the window size, making it suitable for high-resolution document scans.
+- **Hybrid Masked Refinement**: The hybrid mode intentionally avoids merging component bounding boxes and applying Niblack across broad rectangles, because dense text can make that behave almost like full-page Niblack. Instead, it builds a dilated foreground pixel mask from Sauvola components and applies Niblack only inside that mask, preserving Sauvola's cleaner background handling.
 - **TIFF G4 Encoding**: Leveraging `BitMiracle.LibTiff.Classic` with `Compression.CCITTFAX4` and `Photometric.MINISWHITE` field tags. This yields ultra-compact files for 1-bit black-and-white document images, adhering to standard TIFF archiving specifications.
 
 # Lessons Learned
@@ -65,11 +67,13 @@ flowchart TD
     F -->|global| G[GlobalBinarize]
     F -->|sauvola| H[IntegralImage -> SauvolaBinarize]
     F -->|niblack| I[IntegralImage -> NiblackBinarize]
+    F -->|hybrid| N[IntegralImage -> Sauvola baseline -> Foreground mask -> Masked Niblack]
     G --> J{Merge Mode?}
     H --> J
     I --> J
+    N --> J
     J -->|Yes| K[WriteMultiPageTiffG4]
     J -->|No| L[WriteTiffG4]
     K --> M[Output Multi-Page TIFF]
-    L --> N[Output Single-Page TIFFs]
+    L --> O[Output Single-Page TIFFs]
 ```
