@@ -4,11 +4,10 @@ using SkiaSharp;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
-var app = new CommandApp();
+var app = new CommandApp<ConvertCommand>();
 app.Configure(config =>
 {
     config.SetApplicationName("img2tiff");
-    config.SetDefaultCommand<ConvertCommand>();
 });
 
 await app.RunAsync(args);
