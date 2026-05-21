@@ -241,47 +241,60 @@ internal class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
 
     private static byte[] SauvolaBinarize(SKBitmap source)
     {
-        var width = source.Width;
+        ArgumentNullException.ThrowIfNull(source);
+
+        var width  = source.Width;
         var height = source.Height;
         var stride = (width + 7) / 8;
         var raster = new byte[stride * height];
 
-        var gray = ToGrayscale(source);
+        var gray     = ToGrayscale(source);
         var integral = new IntegralImage(gray, width, height);
 
-        const int windowSize = 25;
-        const double k = 0.2;
-        const double r = 128.0;
-        var halfWindow = windowSize / 2;
+        const int    windowSize = 25;
+        const double k          = 0.2;
+        const double r          = 128.0;
+        var          halfWindow = windowSize / 2;
 
         for (var y = 0; y < height; y++)
         {
             var yMin = Math.Max(0, y - halfWindow);
             var yMax = Math.Min(height - 1, y + halfWindow);
 
+            var rowByteBase  = y * stride;
+            var pixelRowBase = y * width;
+            var yCount       = yMax - yMin + 1;
+
+            var byteIndex = rowByteBase;
+            var bitOffset = 7;
+
             for (var x = 0; x < width; x++)
             {
                 var xMin = Math.Max(0, x - halfWindow);
                 var xMax = Math.Min(width - 1, x + halfWindow);
 
-                var count = (xMax - xMin + 1) * (yMax - yMin + 1);
-                var sum = integral.Sum(xMin, yMin, xMax, yMax);
+                var count = (xMax - xMin + 1) * yCount;
+                var sum   = integral.Sum(xMin, yMin, xMax, yMax);
                 var sumSq = integral.SumSq(xMin, yMin, xMax, yMax);
 
-                var mean = sum / (double)count;
-                var variance = (sumSq / (double)count) - (mean * mean);
-                var std = Math.Sqrt(Math.Max(0, variance));
-
+                var mean      = sum / (double)count;
+                var variance  = (sumSq / (double)count) - (mean * mean);
+                var std       = Math.Sqrt(Math.Max(0, variance));
                 var threshold = mean * (1.0 + k * ((std / r) - 1.0));
 
-                var pixelIndex = y * width + x;
-                var bitIndex = y * stride * 8 + x;
-                var byteIndex = bitIndex / 8;
-                var bitOffset = 7 - (bitIndex % 8);
-
-                if (gray[pixelIndex] < threshold)
+                if (gray[pixelRowBase + x] < threshold)
                 {
                     raster[byteIndex] |= (byte)(1 << bitOffset);
+                }
+
+                if (bitOffset == 0)
+                {
+                    bitOffset = 7;
+                    byteIndex++;
+                }
+                else
+                {
+                    bitOffset--;
                 }
             }
         }
