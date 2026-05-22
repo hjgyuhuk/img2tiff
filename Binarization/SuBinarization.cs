@@ -31,7 +31,7 @@ public class SuBinarization : IBinarizationAlgorithm
         var localMax = new byte[width * height];
         var localMin = new byte[width * height];
 
-        for (var y = 0; y < height; y++)
+        Parallel.For(0, height, y =>
         {
             var yMin = Math.Max(0, y - halfWindow);
             var yMax = Math.Min(height - 1, y + halfWindow);
@@ -59,11 +59,11 @@ public class SuBinarization : IBinarizationAlgorithm
                 localMax[pos] = maxVal;
                 localMin[pos] = minVal;
             }
-        }
+        });
 
         var raster = new byte[stride * height];
 
-        for (var y = 0; y < height; y++)
+        Parallel.For(0, height, y =>
         {
             var pixelRowBase = y * width;
             var byteIndex = y * stride;
@@ -101,7 +101,7 @@ public class SuBinarization : IBinarizationAlgorithm
                     bitOffset--;
                 }
             }
-        }
+        });
 
         return raster;
     }

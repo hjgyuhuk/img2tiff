@@ -24,9 +24,9 @@ internal class ConvertCommand : AsyncCommand<ConvertCommand.Settings>
         public string? Output { get; init; }
 
         [CommandOption("-m|--method")]
-        [Description("Binarization method: global, sauvola, niblack, wolf, or su (default: wolf)")]
-        [DefaultValue("wolf")]
-        public string Method { get; init; } = "wolf";
+        [Description("Binarization method: global, sauvola, niblack, wolf, or su (default: su)")]
+        [DefaultValue("su")]
+        public string Method { get; init; } = "su";
 
         [CommandOption("-t|--threshold")]
         [Description("Global threshold (0-255, default: 128, only used with global method)")]
